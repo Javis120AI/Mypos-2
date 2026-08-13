@@ -1,0 +1,4999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <title>JTPOS</title>
+
+  <link rel="icon" type="image/png" href="/jtpos-icon.png">
+  <link rel="apple-touch-icon" href="/jtpos-icon.png">
+  <meta name="theme-color" content="#f58220">
+  <link rel="manifest" href="/manifest.json">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f4f4;
+      color: #222;
+    }
+
+    header {
+      background: #f58220;
+      color: white;
+      padding: 18px;
+      text-align: center;
+      font-size: 40px;
+      font-weight: bold;
+    }
+
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 1px solid #ddd;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .tabs button {
+      flex: 1;
+      padding: 16px 5px;
+      border: none;
+      background: white;
+      font-size: 15px;
+    }
+
+    .tabs button.active {
+      background: #111;
+      color: white;
+    }
+
+    .content {
+      padding: 18px;
+      max-width: 950px;
+      margin: auto;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .products {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .product,
+    .cart,
+    .summary,
+    .order-card,
+    .expense-form,
+    .expense-card {
+      background: white;
+      border-radius: 12px;
+    }
+
+    .product {
+      padding: 20px;
+      font-size: 20px;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+
+    .product:active {
+      transform: scale(0.98);
+      border-color: #111;
+    }
+
+    .cart,
+    .summary,
+    .order-card,
+    .expense-form,
+    .expense-card {
+      padding: 18px;
+    }
+
+    .cart { margin-top: 25px; }
+
+    .cart-item,
+    .summary-row,
+    .expense-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cart-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .qty-controls button {
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: 8px;
+      font-size: 20px;
+    }
+
+    .qty-controls span {
+      display: inline-block;
+      min-width: 30px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .total,
+    .summary-main {
+      font-size: 30px;
+      font-weight: bold;
+    }
+
+    .total { margin-top: 20px; }
+
+    .payment-methods {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .payment-methods button {
+      flex: 1;
+      padding: 16px;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      background: white;
+      font-size: 18px;
+    }
+
+    .payment-methods button.selected {
+      border-color: #111;
+      background: #111;
+      color: white;
+    }
+
+    .pay,
+    .save-btn {
+      width: 100%;
+      padding: 18px;
+      margin-top: 18px;
+      border: none;
+      border-radius: 10px;
+      font-size: 20px;
+      background: #111;
+      color: white;
+    }
+
+    .pay:disabled,
+    .save-btn:disabled {
+      opacity: 0.5;
+    }
+
+    .status {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    .summary {
+      margin-bottom: 18px;
+    }
+
+    .summary-row {
+      padding: 7px 0;
+      font-size: 18px;
+    }
+
+    .order-card,
+    .expense-card {
+      margin-bottom: 12px;
+    }
+
+    .order-top,
+    .expense-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      font-weight: bold;
+      font-size: 18px;
+    }
+
+    .order-items,
+    .expense-note {
+      margin-top: 12px;
+      color: #555;
+      line-height: 1.7;
+    }
+
+    .order-payment,
+    .expense-time {
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 7px;
+      font-weight: bold;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 18px;
+      background: white;
+    }
+
+    .delete-btn {
+      border: none;
+      background: #eee;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .empty,
+    .loading {
+      color: #888;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 30px;
+    }
+
+    @media (max-width: 700px) {
+      .products {
+        grid-template-columns: 1fr;
+      }
+
+      .tabs button {
+        font-size: 12px;
+        padding: 14px 3px;
+      }
+    }
+    .closing-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.closing-tabs button {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: white;
+  font-size: 17px;
+}
+
+.closing-tabs button.active {
+  background: #111;
+  color: white;
+}
+
+.closing-section {
+  display: none;
+}
+
+.closing-section.active {
+  display: block;
+}
+
+.history-picker,
+.month-picker {
+  background: white;
+  padding: 18px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+
+.history-picker input,
+.month-picker input {
+  width: 100%;
+  padding: 14px;
+  font-size: 18px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.month-day {
+  background: white;
+  padding: 16px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.month-day-top {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.month-day-info {
+  margin-top: 8px;
+  color: #555;
+}
+    .report-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.report-tabs button {
+  flex: 1;
+  padding: 14px 8px;
+  border: none;
+  border-radius: 10px;
+  background: white;
+  font-size: 16px;
+}
+
+.report-tabs button.active {
+  background: #111;
+  color: white;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.report-card {
+  background: white;
+  padding: 18px;
+  border-radius: 12px;
+}
+
+.report-label {
+  color: #666;
+  font-size: 15px;
+}
+
+.report-value {
+  font-size: 26px;
+  font-weight: bold;
+  margin-top: 7px;
+}
+
+.top-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+
+@media (max-width: 700px) {
+  .report-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .report-tabs button {
+    font-size: 13px;
+  }
+}
+    .category-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-bottom: 15px;
+  padding-bottom: 4px;
+}
+
+.category-tabs button {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  background: white;
+  font-size: 15px;
+}
+
+.category-tabs button.active {
+  background: #111;
+  color: white;
+}
+  </style>
+</head>
+
+<body>
+<!-- LOGIN PAGE -->
+
+<style>
+  #loginPage {
+    min-height: 100vh;
+    background: #fffaf5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+    font-family: Arial, sans-serif;
+  }
+
+  .jt-login-box {
+    width: 100%;
+    max-width: 920px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: white;
+    border-radius: 26px;
+    border: 2px solid #f58220;
+    overflow: hidden;
+    box-shadow: 0 15px 45px rgba(0,0,0,0.10);
+  }
+
+  .jt-login-left {
+    padding: 45px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .jt-brand {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+
+  .jt-brand img {
+    width: 86px;
+    height: 86px;
+    object-fit: contain;
+    margin-bottom: 10px;
+  }
+
+  .jt-brand-title {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -2px;
+  }
+
+  .jt-brand-title .orange {
+    color: #f58220;
+  }
+
+  .jt-brand-title .black {
+    color: #111;
+  }
+
+  .jt-subtitle {
+    margin-top: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #555;
+  }
+
+  .jt-field-label {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 7px;
+    color: #222;
+  }
+
+  .jt-staff-input {
+    width: 100%;
+    padding: 16px 17px;
+    font-size: 18px;
+    border-radius: 12px;
+    border: 1px solid #ddd;
+    outline: none;
+    margin-bottom: 20px;
+  }
+
+  .jt-staff-input:focus {
+    border-color: #f58220;
+  }
+
+  .jt-pin-box {
+    height: 58px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .jt-pin-dot {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid #999;
+    background: transparent;
+  }
+
+  .jt-pin-dot.filled {
+    border-color: #f58220;
+    background: #f58220;
+  }
+
+  #loginStatus {
+    min-height: 24px;
+    text-align: center;
+    margin-top: 14px;
+    font-size: 14px;
+  }
+
+  .jt-login-right {
+    background: #fff8f1;
+    padding: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .jt-keypad {
+    width: 100%;
+    max-width: 330px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+.jt-key {
+  width: 72px;
+  height: 72px;
+  justify-self: center;
+  border: 1px solid #e5e5e5;
+  background: white;
+  border-radius: 50%;
+  font-size: 26px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+  .jt-key:active {
+  background: #f58220;
+  color: white;
+  border-color: #f58220;
+  transform: scale(0.92);
+}
+
+.jt-key:focus {
+  outline: none;
+}
+
+.jt-key:focus-visible {
+  outline: none;
+}
+  .jt-key-clear {
+    font-size: 22px;
+  }
+
+  .jt-key-login {
+  background: #f58220;
+  color: white;
+  border-color: #f58220;
+  font-size: 30px;
+}
+
+.jt-key-login:active {
+  background: #df6d10;
+  color: white;
+}
+
+  .jt-footer {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 13px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #888;
+    border-top: 1px solid #eee;
+  }
+
+  @media (max-width: 700px) {
+    #loginPage {
+      padding: 0;
+      background: white;
+      align-items: stretch;
+    }
+
+    .jt-login-box {
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      display: block;
+      max-width: none;
+      min-height: 100vh;
+    }
+
+    .jt-login-left {
+      padding: 30px 25px 18px;
+    }
+
+    .jt-brand {
+      margin-bottom: 22px;
+    }
+
+    .jt-brand img {
+      width: 72px;
+      height: 72px;
+    }
+
+    .jt-brand-title {
+      font-size: 42px;
+    }
+
+    .jt-login-right {
+      background: white;
+      padding: 5px 25px 25px;
+    }
+
+    .jt-keypad {
+      max-width: none;
+    }
+
+.jt-key {
+  width: 72px;
+  height: 72px;
+  justify-self: center;
+
+  border: 1px solid #eeeeee;
+  background: white;
+
+  border-radius: 50%;
+
+  font-size: 26px;
+  font-weight: 600;
+  color: #111;
+
+  cursor: pointer;
+
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    transform 0.08s ease;
+}
+
+    .jt-footer {
+      border-top: none;
+      padding-bottom: 20px;
+    }
+  }
+</style>
+
+
+<div id="loginPage">
+
+  <div class="jt-login-box">
+
+    <div class="jt-login-left">
+
+      <div class="jt-brand">
+
+        <img
+          src="/jtpos-icon.png"
+          alt="JTPOS"
+        >
+
+        <div class="jt-brand-title">
+          <span class="orange">JT</span><span class="black">POS</span>
+        </div>
+
+        <div class="jt-subtitle">
+          POINT OF SALE SYSTEM
+        </div>
+
+      </div>
+
+
+      <div class="jt-field-label">
+        STAFF ID
+      </div>
+
+      <input
+        id="loginStaffId"
+        class="jt-staff-input"
+        type="text"
+        placeholder="Enter Staff ID"
+        autocomplete="username"
+      >
+
+
+      <div class="jt-field-label">
+        PIN (4 DIGIT)
+      </div>
+
+      <div class="jt-pin-box">
+        <span id="pinDot1" class="jt-pin-dot"></span>
+        <span id="pinDot2" class="jt-pin-dot"></span>
+        <span id="pinDot3" class="jt-pin-dot"></span>
+        <span id="pinDot4" class="jt-pin-dot"></span>
+      </div>
+
+
+      <input
+        id="loginPin"
+        type="hidden"
+        value=""
+      >
+
+
+      <div
+        id="loginStatus"
+        class="status">
+      </div>
+
+    </div>
+
+
+    <div class="jt-login-right">
+
+      <div class="jt-keypad">
+
+        <button class="jt-key" onclick="enterLoginPin('1')">1</button>
+        <button class="jt-key" onclick="enterLoginPin('2')">2</button>
+        <button class="jt-key" onclick="enterLoginPin('3')">3</button>
+
+        <button class="jt-key" onclick="enterLoginPin('4')">4</button>
+        <button class="jt-key" onclick="enterLoginPin('5')">5</button>
+        <button class="jt-key" onclick="enterLoginPin('6')">6</button>
+
+        <button class="jt-key" onclick="enterLoginPin('7')">7</button>
+        <button class="jt-key" onclick="enterLoginPin('8')">8</button>
+        <button class="jt-key" onclick="enterLoginPin('9')">9</button>
+
+        <button
+          class="jt-key jt-key-clear"
+          onclick="deleteLoginPin()">
+          ⌫
+        </button>
+
+        <button class="jt-key" onclick="enterLoginPin('0')">0</button>
+
+        <button
+          id="loginBtn"
+          class="jt-key jt-key-login"
+          onclick="loginUser()">
+          ✓
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <div class="jt-footer">
+      ● SIMPLE &nbsp;&nbsp; ● SECURE &nbsp;&nbsp; ● RELIABLE
+    </div>
+
+  </div>
+
+</div>
+  <div id="posApp" style="display:none;">
+<header style="
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+">
+
+  <span>JTPOS</span>
+
+  <button
+    onclick="logoutUser()"
+    style="
+      border:none;
+      background:white;
+      color:#f58220;
+      padding:8px 14px;
+      border-radius:8px;
+      font-weight:bold;
+    ">
+    Logout
+  </button>
+
+</header>
+
+<div class="tabs">
+  <button id="tab-order" class="active" onclick="showPage('order')">🍔 Order</button>
+  <button id="tab-today" onclick="showPage('today')">📋 Today</button>
+  <button id="tab-expenses" onclick="showPage('expenses')">💰 Expenses</button>
+  <button id="tab-closing" onclick="showPage('closing')">
+  🧾 Closing
+  </button>
+  <button id="tab-report" onclick="showPage('report')">
+  📊 Report
+</button>
+  
+  <button id="tab-staff" onclick="showPage('staff')">
+  👥 Staff
+  </button>
+  
+</div>
+
+<div class="content">
+<!-- STAFF MANAGEMENT -->
+<div id="page-staff" class="page">
+
+  <h2>👥 Staff Management</h2>
+
+  <div class="expense-form">
+
+    <div class="form-group">
+      <label>Staff Name</label>
+      <input
+        id="newStaffName"
+        type="text"
+        placeholder="Example: Ah Ming">
+    </div>
+
+    <div class="form-group">
+      <label>Staff ID</label>
+      <input
+        id="newStaffId"
+        type="text"
+        placeholder="Example: AM001">
+    </div>
+
+    <div class="form-group">
+      <label>4 Digit PIN</label>
+      <input
+        id="newStaffPin"
+        type="password"
+        inputmode="numeric"
+        maxlength="4"
+        pattern="[0-9]*"
+        placeholder="••••">
+    </div>
+
+    <button
+      id="createStaffBtn"
+      class="save-btn"
+      onclick="createStaff()">
+      Create Staff
+    </button>
+
+    <div
+      id="staffStatus"
+      class="status">
+    </div>
+
+  </div>
+
+  <h2 style="margin-top:25px;">
+    Staff Accounts
+  </h2>
+
+  <div id="staffList">
+    <div class="loading">
+      Loading...
+    </div>
+  </div>
+
+</div>
+  <!-- ORDER -->
+  <div id="page-order" class="page active">
+
+    <h2>New Order</h2>
+
+<div id="categoryTabs" class="category-tabs">
+  <button class="active" onclick="filterProducts('All', this)">All</button>
+  <button onclick="filterProducts('Western Pasta Set', this)">Pasta Set</button>
+  <button onclick="filterProducts('Pasta', this)">Pasta</button>
+  <button onclick="filterProducts('Burger', this)">Burger</button>
+  <button onclick="filterProducts('Quesadilla', this)">Quesadilla</button>
+  <button onclick="filterProducts('Tortilla', this)">Tortilla</button>
+  <button onclick="filterProducts('Snacks', this)">Snacks</button>
+  <button onclick="filterProducts('Add-On', this)">Add-On</button>
+</div>
+
+<div id="productList" class="products">
+  <div class="loading">Loading products...</div>
+</div>
+
+    <div class="cart">
+
+      <h2>Current Order</h2>
+
+      <div id="cartItems">
+        <div class="empty">No items yet</div>
+      </div>
+
+      <div class="total">
+        Total: RM<span id="total">0.00</span>
+      </div>
+
+      <div class="payment-methods">
+
+        <button onclick="selectPayment('Cash', this)">
+          💵 Cash
+        </button>
+
+        <button onclick="selectPayment('DuitNow QR', this)">
+          📱 DuitNow QR
+        </button>
+
+      </div>
+
+      <button id="confirmBtn" class="pay" onclick="confirmOrder()">
+        Confirm Order
+      </button>
+
+      <div id="status" class="status"></div>
+
+    </div>
+
+  </div>
+
+
+  <!-- TODAY -->
+  <div id="page-today" class="page">
+
+    <h2>Today's Sales</h2>
+
+    <div id="todayContent">
+      <div class="loading">Loading...</div>
+    </div>
+
+  </div>
+
+
+  <!-- EXPENSES -->
+  <div id="page-expenses" class="page">
+
+    <h2>Expenses</h2>
+
+    <div class="expense-form">
+
+      <div class="form-group">
+        <label>Category</label>
+
+        <select id="expenseCategory">
+          <option value="Ingredients">Ingredients</option>
+          <option value="Packaging">Packaging</option>
+          <option value="Drinks">Drinks</option>
+          <option value="Transport">Transport</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+
+        <input
+          id="expenseDescription"
+          type="text"
+          placeholder="Example: Chicken stock"
+        >
+      </div>
+
+      <div class="form-group">
+        <label>Amount (RM)</label>
+
+        <input
+          id="expenseAmount"
+          type="number"
+          step="0.01"
+          min="0"
+          placeholder="0.00"
+        >
+      </div>
+
+      <button id="saveExpenseBtn" class="save-btn" onclick="saveExpense()">
+        Save Expense
+      </button>
+
+      <div id="expenseStatus" class="status"></div>
+
+    </div>
+
+    <h2 style="margin-top:25px;">Today's Expenses</h2>
+
+    <div id="expenseContent">
+      <div class="loading">Loading...</div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- CLOSING -->
+<div id="page-closing" class="page">
+
+  <h2>🧾 Closing</h2>
+
+  <div class="closing-tabs">
+
+    <button
+      id="closing-tab-today"
+      class="active"
+      onclick="showClosingSection('today')">
+      Today
+    </button>
+
+    <button
+      id="closing-tab-history"
+      onclick="showClosingSection('history')">
+      History
+    </button>
+
+    <button
+      id="closing-tab-monthly"
+      onclick="showClosingSection('monthly')">
+      Monthly
+    </button>
+
+  </div>
+
+
+  <!-- TODAY CLOSING -->
+  <div
+    id="closing-section-today"
+    class="closing-section active">
+
+    <div class="summary">
+
+      <div class="summary-row">
+        <span>Total Sales</span>
+        <strong id="closingSales">RM0.00</strong>
+      </div>
+
+      <div class="summary-row">
+        <span>💵 Cash Sales</span>
+        <strong id="closingCash">RM0.00</strong>
+      </div>
+
+      <div class="summary-row">
+        <span>📱 DuitNow QR</span>
+        <strong id="closingQR">RM0.00</strong>
+      </div>
+
+      <div class="summary-row">
+        <span>Orders</span>
+        <strong id="closingOrders">0</strong>
+      </div>
+
+      <div class="summary-row">
+        <span>Expenses</span>
+        <strong id="closingExpenses">RM0.00</strong>
+      </div>
+
+      <hr>
+
+      <div class="summary-row">
+        <span>Net Income</span>
+        <strong id="closingNet">RM0.00</strong>
+      </div>
+
+    </div>
+
+
+    <div class="expense-form">
+
+      <div class="form-group">
+
+        <label>Expected Cash</label>
+
+        <input
+          id="expectedCash"
+          type="number"
+          readonly>
+
+      </div>
+
+
+      <div class="form-group">
+
+        <label>Actual Cash</label>
+
+        <input
+          id="actualCash"
+          type="number"
+          step="0.01"
+          min="0"
+          placeholder="Count your cash"
+          oninput="calculateDifference()">
+
+      </div>
+
+
+      <div class="summary-row">
+
+        <span>Cash Difference</span>
+
+        <strong id="cashDifference">
+          RM0.00
+        </strong>
+
+      </div>
+
+
+      <button
+        id="closeDayBtn"
+        class="save-btn"
+        onclick="saveClosing()">
+
+        Close Day
+
+      </button>
+
+      <div
+        id="closingStatus"
+        class="status">
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- HISTORY -->
+  <div
+    id="closing-section-history"
+    class="closing-section">
+
+    <div class="history-picker">
+
+      <strong>Select Date</strong>
+
+      <input
+        id="historyDate"
+        type="date"
+        onchange="loadClosingHistory()">
+
+    </div>
+
+    <div id="historyContent">
+
+      <div class="loading">
+        Select a date
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- MONTHLY -->
+  <div
+    id="closing-section-monthly"
+    class="closing-section">
+
+    <div class="month-picker">
+
+      <strong>Select Month</strong>
+
+      <input
+        id="monthlyPicker"
+        type="month"
+        onchange="loadMonthlyClosing()">
+
+    </div>
+
+    <div id="monthlyContent">
+
+      <div class="loading">
+        Select a month
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+</div>
+
+</div>
+  
+<!-- REPORT -->
+<div id="page-report" class="page">
+
+  <h2>📊 Report</h2>
+
+  <div class="report-tabs">
+
+    <button
+      id="report-tab-today"
+      class="active"
+      onclick="loadReport('today')">
+      Today
+    </button>
+
+    <button
+      id="report-tab-week"
+      onclick="loadReport('week')">
+      This Week
+    </button>
+
+    <button
+      id="report-tab-month"
+      onclick="loadReport('month')">
+      This Month
+    </button>
+
+  </div>
+
+  <div id="reportContent">
+    <div class="loading">Loading...</div>
+  </div>
+
+</div>
+  
+<script>
+
+const SUPABASE_URL =
+  "https://sbcdrowaklgzdwsxdlxo.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_C6bOQc6VROqxVcgfxfcqEQ_fG1k480J";
+
+let cart = [];
+let paymentMethod = "";
+let loadedProducts = [];
+
+/* TABS */
+
+function showPage(page) {
+
+  document.querySelectorAll(".page")
+    .forEach(p => p.classList.remove("active"));
+
+  document.querySelectorAll(".tabs button")
+    .forEach(b => b.classList.remove("active"));
+
+  document.getElementById("page-" + page)
+    .classList.add("active");
+
+  document.getElementById("tab-" + page)
+    .classList.add("active");
+
+  if (page === "today") {
+    loadToday();
+  }
+
+  if (page === "expenses") {
+    loadExpenses();
+  }
+  
+  if (page === "closing") {
+  loadClosing();
+  }
+
+  if (page === "report") {
+  loadReport();
+  }
+
+  if (page === "order") {
+  loadProducts();
+  }
+
+  if (page === "staff") {
+  loadStaff();
+  }
+}
+
+
+/* ORDER */
+
+function addItem(name, price) {
+
+  cart.push({
+    id: Date.now() + Math.random(),
+    name: name,
+    price: price,
+    qty: 1,
+    addons: []
+  });
+
+  renderCart();
+}
+
+
+function changeQty(id, change) {
+
+  const item =
+    cart.find(item => item.id === id);
+
+  if (!item) return;
+
+  item.qty += change;
+
+  if (item.qty <= 0) {
+    cart =
+      cart.filter(item => item.id !== id);
+  }
+
+  renderCart();
+}
+
+function renderCart() {
+
+  const cartItems =
+    document.getElementById("cartItems");
+
+  const totalElement =
+    document.getElementById("total");
+
+
+  if (cart.length === 0) {
+
+    cartItems.innerHTML =
+      '<div class="empty">No items yet</div>';
+
+    totalElement.innerText =
+      "0.00";
+
+    return;
+  }
+
+
+  let html = "";
+  let total = 0;
+
+
+  cart.forEach(item => {
+
+    const addonTotal =
+      item.addons.reduce(
+        (sum, addon) =>
+          sum + Number(addon.price),
+        0
+      );
+
+
+    const unitTotal =
+      Number(item.price) +
+      addonTotal;
+
+
+    const itemTotal =
+      unitTotal * item.qty;
+
+
+    total += itemTotal;
+
+
+    let addonHTML = "";
+
+
+    if (item.addons.length > 0) {
+
+  item.addons.forEach((addon, addonIndex) => {
+
+    addonHTML += `
+      <div style="
+        margin-top:6px;
+        color:#666;
+        font-size:15px;
+        display:flex;
+        align-items:center;
+        gap:8px;
+      ">
+
+        <span>
+          + ${addon.name}
+          RM${Number(addon.price).toFixed(2)}
+        </span>
+
+        <button
+          onclick="removeAddon(${item.id}, ${addonIndex})"
+          style="
+            border:none;
+            background:#eee;
+            border-radius:6px;
+            padding:3px 8px;
+            cursor:pointer;
+          ">
+          ✕
+        </button>
+
+      </div>
+    `;
+
+  });
+
+}
+
+
+    html += `
+      <div class="cart-item">
+
+        <div>
+
+          <strong>
+            ${item.name}
+          </strong>
+
+          <br>
+
+          RM${Number(item.price).toFixed(2)}
+          × ${item.qty}
+
+          ${addonHTML}
+
+          <br>
+
+          <button
+            style="
+              margin-top:10px;
+              padding:8px 12px;
+              border:none;
+              border-radius:8px;
+            "
+            onclick="openAddons(${item.id})">
+            + Add-On
+          </button>
+
+        </div>
+
+
+        <div class="qty-controls">
+
+          <button
+            onclick="changeQty(${item.id}, -1)">
+            −
+          </button>
+
+          <span>
+            ${item.qty}
+          </span>
+
+          <button
+            onclick="changeQty(${item.id}, 1)">
+            +
+          </button>
+
+        </div>
+
+      </div>
+    `;
+
+  });
+
+
+  cartItems.innerHTML =
+    html;
+
+
+  totalElement.innerText =
+    total.toFixed(2);
+
+}
+  function removeAddon(itemId, addonIndex) {
+
+  const item =
+    cart.find(item => item.id === itemId);
+
+  if (!item) return;
+
+  item.addons.splice(addonIndex, 1);
+
+  renderCart();
+  }
+
+
+function selectPayment(method, button) {
+
+  paymentMethod = method;
+
+  document
+    .querySelectorAll(".payment-methods button")
+    .forEach(btn =>
+      btn.classList.remove("selected")
+    );
+
+  button.classList.add("selected");
+}
+
+
+async function confirmOrder() {
+
+  const items = cart;
+  
+  if (items.length === 0) {
+    alert("Please add items first.");
+    return;
+  }
+
+  if (!paymentMethod) {
+    alert("Please select payment method.");
+    return;
+  }
+
+  const confirmBtn =
+    document.getElementById("confirmBtn");
+
+  const status =
+    document.getElementById("status");
+
+  confirmBtn.disabled = true;
+  confirmBtn.innerText = "Saving...";
+
+  try {
+
+    const total =
+  items.reduce((sum, item) => {
+
+    const addonTotal =
+      item.addons.reduce(
+        (addonSum, addon) =>
+          addonSum + Number(addon.price),
+        0
+      );
+
+    return sum +
+      (Number(item.price) + addonTotal) *
+      item.qty;
+
+  }, 0);
+
+    const orderNo =
+      "ORD-" + Date.now();
+
+    const orderResponse =
+      await fetch(
+        SUPABASE_URL + "/rest/v1/orders",
+        {
+          method: "POST",
+
+          headers: {
+            apikey: SUPABASE_KEY,
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+
+          body: JSON.stringify({
+            order_no: orderNo,
+            total_amount: total,
+            payment_method: paymentMethod,
+            status: "paid"
+          })
+        }
+      );
+
+    if (!orderResponse.ok) {
+      throw new Error(await orderResponse.text());
+    }
+
+    const orderData =
+      await orderResponse.json();
+
+    const orderId =
+      orderData[0].id;
+
+    const orderItems =
+  items.map(item => {
+
+    const addonTotal =
+      item.addons.reduce(
+        (sum, addon) =>
+          sum + Number(addon.price),
+        0
+      );
+
+    const addonText =
+      item.addons.length > 0
+        ? " + " +
+          item.addons
+            .map(addon => addon.name)
+            .join(" + ")
+        : "";
+
+    const unitPrice =
+      Number(item.price) +
+      addonTotal;
+
+    return {
+      order_id: orderId,
+      product_name:
+        item.name + addonText,
+      price:
+        unitPrice,
+      quantity:
+        item.qty,
+      item_total:
+        unitPrice * item.qty
+    };
+
+  });
+
+    const itemResponse =
+      await fetch(
+        SUPABASE_URL + "/rest/v1/order_items",
+        {
+          method: "POST",
+
+          headers: {
+            apikey: SUPABASE_KEY,
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify(orderItems)
+        }
+      );
+
+    if (!itemResponse.ok) {
+      throw new Error(await itemResponse.text());
+    }
+
+    status.innerText =
+      "✅ Order Saved | RM" +
+      total.toFixed(2);
+
+    cart = [];
+    paymentMethod = "";
+
+    document
+      .querySelectorAll(".payment-methods button")
+      .forEach(btn =>
+        btn.classList.remove("selected")
+      );
+
+    renderCart();
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert(
+      "Save failed:\n" +
+      error.message
+    );
+
+  } finally {
+
+    confirmBtn.disabled = false;
+    confirmBtn.innerText = "Confirm Order";
+  }
+}
+
+
+/* TODAY */
+
+async function loadToday() {
+
+  const container =
+    document.getElementById("todayContent");
+
+  container.innerHTML =
+    '<div class="loading">Loading...</div>';
+
+  try {
+
+    const now = new Date();
+
+    const start =
+      new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        0, 0, 0
+      );
+
+    const end =
+      new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0, 0, 0
+      );
+
+    const ordersURL =
+      SUPABASE_URL +
+      "/rest/v1/orders" +
+      "?select=*" +
+      "&created_at=gte." +
+      encodeURIComponent(start.toISOString()) +
+      "&created_at=lt." +
+      encodeURIComponent(end.toISOString()) +
+      "&order=created_at.desc";
+
+    const ordersResponse =
+      await fetch(ordersURL, {
+        headers: {
+          apikey: SUPABASE_KEY
+        }
+      });
+
+    if (!ordersResponse.ok) {
+      throw new Error(await ordersResponse.text());
+    }
+
+    const orders =
+      await ordersResponse.json();
+
+    if (orders.length === 0) {
+
+      container.innerHTML =
+        '<div class="summary">' +
+        '<div class="summary-main">RM0.00</div>' +
+        '<div>No orders today.</div>' +
+        '</div>';
+
+      return;
+    }
+
+    const ids =
+      orders.map(o => o.id).join(",");
+
+    const itemsURL =
+      SUPABASE_URL +
+      "/rest/v1/order_items" +
+      "?select=*" +
+      "&order_id=in.(" +
+      ids +
+      ")";
+
+    const itemsResponse =
+      await fetch(itemsURL, {
+        headers: {
+          apikey: SUPABASE_KEY
+        }
+      });
+
+    if (!itemsResponse.ok) {
+      throw new Error(await itemsResponse.text());
+    }
+
+    const allItems =
+      await itemsResponse.json();
+
+    let totalSales = 0;
+    let cash = 0;
+    let qr = 0;
+
+    orders.forEach(order => {
+
+      const amount =
+        Number(order.total_amount);
+
+      totalSales += amount;
+
+      if (order.payment_method === "Cash") {
+        cash += amount;
+      }
+
+      if (order.payment_method === "DuitNow QR") {
+        qr += amount;
+      }
+    });
+
+    let html = `
+
+      <div class="summary">
+
+        <div class="summary-main">
+          RM${totalSales.toFixed(2)}
+        </div>
+
+        <div class="summary-row">
+          <span>Orders</span>
+          <strong>${orders.length}</strong>
+        </div>
+
+        <div class="summary-row">
+          <span>💵 Cash</span>
+          <strong>RM${cash.toFixed(2)}</strong>
+        </div>
+
+        <div class="summary-row">
+          <span>📱 DuitNow QR</span>
+          <strong>RM${qr.toFixed(2)}</strong>
+        </div>
+
+      </div>
+    `;
+
+    orders.forEach(order => {
+
+      const items =
+        allItems.filter(
+          item =>
+            item.order_id === order.id
+        );
+
+      const time =
+        new Date(
+          order.created_at
+        ).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+      let itemText = "";
+
+      items.forEach(item => {
+
+        itemText += `
+          ${item.product_name}
+          × ${item.quantity}
+          — RM${Number(
+            item.item_total
+          ).toFixed(2)}
+          <br>
+        `;
+      });
+
+      html += `
+
+        <div class="order-card">
+
+          <div class="order-top">
+
+            <span>
+              Order #${order.id}
+            </span>
+
+            <span>
+              RM${Number(
+                order.total_amount
+              ).toFixed(2)}
+            </span>
+
+          </div>
+
+          <div class="order-items">
+            ${itemText}
+          </div>
+
+          <div class="order-payment">
+            ${order.payment_method}
+            · ${time}
+          </div>
+
+        </div>
+      `;
+    });
+
+    container.innerHTML = html;
+
+  } catch (error) {
+
+    console.error(error);
+
+    container.innerHTML =
+      "❌ Cannot load today's orders.";
+  }
+}
+
+
+/* EXPENSES */
+
+async function saveExpense() {
+
+  const category =
+    document.getElementById("expenseCategory").value;
+
+  const description =
+    document.getElementById("expenseDescription").value.trim();
+
+  const amount =
+    Number(
+      document.getElementById("expenseAmount").value
+    );
+
+  const status =
+    document.getElementById("expenseStatus");
+
+  const button =
+    document.getElementById("saveExpenseBtn");
+
+  if (!amount || amount <= 0) {
+    alert("Please enter a valid amount.");
+    return;
+  }
+
+  button.disabled = true;
+  button.innerText = "Saving...";
+
+  try {
+
+    const response =
+      await fetch(
+        SUPABASE_URL + "/rest/v1/expenses",
+        {
+          method: "POST",
+
+          headers: {
+            apikey: SUPABASE_KEY,
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            category: category,
+            description: description,
+            amount: amount
+          })
+        }
+      );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    status.innerText =
+      "✅ Expense Saved | RM" +
+      amount.toFixed(2);
+
+    document.getElementById("expenseDescription").value = "";
+    document.getElementById("expenseAmount").value = "";
+
+    loadExpenses();
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert(
+      "Cannot save expense:\n" +
+      error.message
+    );
+
+  } finally {
+
+    button.disabled = false;
+    button.innerText = "Save Expense";
+  }
+}
+
+
+async function loadExpenses() {
+
+  const container =
+    document.getElementById("expenseContent");
+
+  container.innerHTML =
+    '<div class="loading">Loading...</div>';
+
+  try {
+
+    const now = new Date();
+
+    const start =
+      new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        0, 0, 0
+      );
+
+    const end =
+      new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0, 0, 0
+      );
+
+    const url =
+      SUPABASE_URL +
+      "/rest/v1/expenses" +
+      "?select=*" +
+      "&created_at=gte." +
+      encodeURIComponent(start.toISOString()) +
+      "&created_at=lt." +
+      encodeURIComponent(end.toISOString()) +
+      "&order=created_at.desc";
+
+    const response =
+      await fetch(url, {
+        headers: {
+          apikey: SUPABASE_KEY
+        }
+      });
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const expenses =
+      await response.json();
+
+    let total = 0;
+
+    expenses.forEach(expense => {
+      total += Number(expense.amount);
+    });
+
+    let html = `
+
+      <div class="summary">
+
+        <div class="summary-main">
+          RM${total.toFixed(2)}
+        </div>
+
+        <div class="summary-row">
+          <span>Expense Records</span>
+          <strong>${expenses.length}</strong>
+        </div>
+
+      </div>
+    `;
+
+    if (expenses.length === 0) {
+
+      html += `
+        <div class="expense-card">
+          No expenses today.
+        </div>
+      `;
+
+    } else {
+
+      expenses.forEach(expense => {
+
+        const time =
+          new Date(
+            expense.created_at
+          ).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+
+        html += `
+
+          <div class="expense-card">
+
+            <div class="expense-top">
+
+              <span>
+                ${expense.category || "Other"}
+              </span>
+
+              <span>
+                RM${Number(
+                  expense.amount
+                ).toFixed(2)}
+              </span>
+
+            </div>
+
+            <div class="expense-note">
+              ${expense.description || "No description"}
+            </div>
+
+            <div class="expense-row">
+
+              <div class="expense-time">
+                ${time}
+              </div>
+
+              <button
+                class="delete-btn"
+                onclick="deleteExpense(${expense.id})">
+                Delete
+              </button>
+
+            </div>
+
+          </div>
+        `;
+      });
+    }
+
+    container.innerHTML = html;
+    
+  } catch (error) {
+    
+    console.error(error);
+
+    container.innerHTML =
+  "❌ Cannot load expenses.";
+  }
+}
+
+
+async function deleteExpense(id) {
+
+  const confirmed =
+    confirm("Delete this expense?");
+
+  if (!confirmed) return;
+
+  try {
+
+    const response =
+      await fetch(
+        SUPABASE_URL +
+        "/rest/v1/expenses?id=eq." +
+        id,
+        {
+          method: "DELETE",
+
+          headers: {
+            apikey: SUPABASE_KEY
+          }
+        }
+      );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    loadExpenses();
+
+  } catch (error) {
+
+    alert(
+      "Cannot delete expense:\n" +
+      error.message
+    );
+  }
+}
+/* CLOSING */
+
+let closingData = {
+  sales: 0,
+  cash: 0,
+  qr: 0,
+  expenses: 0,
+  net: 0,
+  orders: 0
+};
+
+
+async function loadClosing() {
+
+  const status =
+    document.getElementById("closingStatus");
+
+  status.innerText = "Loading...";
+
+  try {
+
+    const now = new Date();
+
+    const start =
+      new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        0, 0, 0
+      );
+
+    const end =
+      new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0, 0, 0
+      );
+
+
+    /* LOAD ORDERS */
+
+    const ordersURL =
+      SUPABASE_URL +
+      "/rest/v1/orders" +
+      "?select=*" +
+      "&created_at=gte." +
+      encodeURIComponent(start.toISOString()) +
+      "&created_at=lt." +
+      encodeURIComponent(end.toISOString());
+
+
+    const ordersResponse =
+      await fetch(
+        ordersURL,
+        {
+          headers: {
+            apikey: SUPABASE_KEY
+          }
+        }
+      );
+
+
+    if (!ordersResponse.ok) {
+      throw new Error(
+        await ordersResponse.text()
+      );
+    }
+
+
+    const orders =
+      await ordersResponse.json();
+
+
+    let sales = 0;
+    let cash = 0;
+    let qr = 0;
+
+
+    orders.forEach(order => {
+
+      const amount =
+        Number(order.total_amount);
+
+      sales += amount;
+
+      if (
+        order.payment_method === "Cash"
+      ) {
+        cash += amount;
+      }
+
+      if (
+        order.payment_method ===
+        "DuitNow QR"
+      ) {
+        qr += amount;
+      }
+
+    });
+
+
+    /* LOAD EXPENSES */
+
+    const expenseURL =
+      SUPABASE_URL +
+      "/rest/v1/expenses" +
+      "?select=*" +
+      "&created_at=gte." +
+      encodeURIComponent(start.toISOString()) +
+      "&created_at=lt." +
+      encodeURIComponent(end.toISOString());
+
+
+    const expenseResponse =
+      await fetch(
+        expenseURL,
+        {
+          headers: {
+            apikey: SUPABASE_KEY
+          }
+        }
+      );
+
+
+    if (!expenseResponse.ok) {
+      throw new Error(
+        await expenseResponse.text()
+      );
+    }
+
+
+    const expenses =
+      await expenseResponse.json();
+
+
+    let totalExpenses = 0;
+
+
+    expenses.forEach(expense => {
+
+      totalExpenses +=
+        Number(expense.amount);
+
+    });
+
+
+    const net =
+      sales - totalExpenses;
+
+
+    closingData = {
+      sales: sales,
+      cash: cash,
+      qr: qr,
+      expenses: totalExpenses,
+      net: net,
+      orders: orders.length
+    };
+
+
+    document.getElementById(
+      "closingSales"
+    ).innerText =
+      "RM" + sales.toFixed(2);
+
+
+    document.getElementById(
+      "closingCash"
+    ).innerText =
+      "RM" + cash.toFixed(2);
+
+
+    document.getElementById(
+      "closingQR"
+    ).innerText =
+      "RM" + qr.toFixed(2);
+
+
+    document.getElementById(
+      "closingOrders"
+    ).innerText =
+      orders.length;
+
+
+    document.getElementById(
+      "closingExpenses"
+    ).innerText =
+      "RM" +
+      totalExpenses.toFixed(2);
+
+
+    document.getElementById(
+      "closingNet"
+    ).innerText =
+      "RM" + net.toFixed(2);
+
+
+    document.getElementById(
+      "expectedCash"
+    ).value =
+      cash.toFixed(2);
+
+
+    calculateDifference();
+
+    status.innerText = "";
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    status.innerText =
+      "❌ Cannot load closing data.";
+
+  }
+}
+
+
+function calculateDifference() {
+
+  const expected =
+    Number(
+      document.getElementById(
+        "expectedCash"
+      ).value
+    ) || 0;
+
+
+  const actual =
+    Number(
+      document.getElementById(
+        "actualCash"
+      ).value
+    ) || 0;
+
+
+  const difference =
+    actual - expected;
+
+
+  const element =
+    document.getElementById(
+      "cashDifference"
+    );
+
+
+  element.innerText =
+  difference === 0
+    ? "RM0.00"
+    : difference > 0
+      ? "+RM" + difference.toFixed(2)
+      : "-RM" + Math.abs(difference).toFixed(2);
+}
+
+
+async function saveClosing() {
+
+  const actualCash =
+    Number(
+      document.getElementById(
+        "actualCash"
+      ).value
+    );
+
+
+  if (
+    document.getElementById(
+      "actualCash"
+    ).value === ""
+  ) {
+
+    alert(
+      "Please enter Actual Cash."
+    );
+
+    return;
+  }
+
+
+  const expectedCash =
+    closingData.cash;
+
+
+  const difference =
+    actualCash - expectedCash;
+
+
+  const today =
+    new Date();
+
+
+  const closingDate =
+    today.getFullYear() +
+    "-" +
+    String(
+      today.getMonth() + 1
+    ).padStart(2, "0") +
+    "-" +
+    String(
+      today.getDate()
+    ).padStart(2, "0");
+
+
+  const button =
+    document.getElementById(
+      "closeDayBtn"
+    );
+
+
+  const status =
+    document.getElementById(
+      "closingStatus"
+    );
+
+
+  button.disabled = true;
+  button.innerText = "Saving...";
+
+
+  try {
+
+    /* CHECK EXISTING CLOSING */
+
+    const checkResponse =
+      await fetch(
+
+        SUPABASE_URL +
+        "/rest/v1/daily_closing" +
+        "?select=id" +
+        "&closing_date=eq." +
+        closingDate,
+
+        {
+          headers: {
+            apikey: SUPABASE_KEY
+          }
+        }
+
+      );
+
+
+    if (!checkResponse.ok) {
+      throw new Error(
+        await checkResponse.text()
+      );
+    }
+
+
+    const existing =
+      await checkResponse.json();
+
+
+    const data = {
+
+      closing_date:
+        closingDate,
+
+      total_sales:
+        closingData.sales,
+
+      cash_sales:
+        closingData.cash,
+
+      qr_sales:
+        closingData.qr,
+
+      total_expenses:
+        closingData.expenses,
+
+      net_income:
+        closingData.net,
+
+      expected_cash:
+        expectedCash,
+
+      actual_cash:
+        actualCash,
+
+      cash_difference:
+        difference,
+
+      total_orders:
+        closingData.orders
+
+    };
+
+
+    let response;
+
+
+    if (existing.length > 0) {
+
+      response =
+        await fetch(
+
+          SUPABASE_URL +
+          "/rest/v1/daily_closing" +
+          "?closing_date=eq." +
+          closingDate,
+
+          {
+            method: "PATCH",
+
+            headers: {
+              apikey:
+                SUPABASE_KEY,
+
+              "Content-Type":
+                "application/json"
+            },
+
+            body:
+              JSON.stringify(data)
+          }
+
+        );
+
+    } else {
+
+      response =
+        await fetch(
+
+          SUPABASE_URL +
+          "/rest/v1/daily_closing",
+
+          {
+            method: "POST",
+
+            headers: {
+              apikey:
+                SUPABASE_KEY,
+
+              "Content-Type":
+                "application/json"
+            },
+
+            body:
+              JSON.stringify(data)
+          }
+
+        );
+
+    }
+
+
+    if (!response.ok) {
+
+      throw new Error(
+        await response.text()
+      );
+
+    }
+
+
+    status.innerText =
+      "✅ Day Closed Successfully";
+
+
+    button.innerText =
+      "Update Closing";
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    status.innerText =
+      "❌ Cannot save closing.";
+
+    alert(error.message);
+
+  } finally {
+
+    button.disabled = false;
+
+    if (
+      button.innerText === "Saving..."
+    ) {
+      button.innerText =
+        "Close Day";
+    }
+
+  }
+
+}
+  /* CLOSING HISTORY + MONTHLY */
+
+
+function showClosingSection(section) {
+
+  document
+    .querySelectorAll(".closing-section")
+    .forEach(el =>
+      el.classList.remove("active")
+    );
+
+  document
+    .querySelectorAll(".closing-tabs button")
+    .forEach(el =>
+      el.classList.remove("active")
+    );
+
+
+  document
+    .getElementById(
+      "closing-section-" + section
+    )
+    .classList.add("active");
+
+
+  document
+    .getElementById(
+      "closing-tab-" + section
+    )
+    .classList.add("active");
+
+
+  if (section === "today") {
+
+    loadClosing();
+
+  }
+
+
+  if (section === "history") {
+
+    const picker =
+      document.getElementById(
+        "historyDate"
+      );
+
+    if (!picker.value) {
+
+      picker.value =
+        getLocalDateString();
+
+    }
+
+    loadClosingHistory();
+
+  }
+
+
+  if (section === "monthly") {
+
+    const picker =
+      document.getElementById(
+        "monthlyPicker"
+      );
+
+    if (!picker.value) {
+
+      const now = new Date();
+
+      picker.value =
+        now.getFullYear() +
+        "-" +
+        String(
+          now.getMonth() + 1
+        ).padStart(2, "0");
+
+    }
+
+    loadMonthlyClosing();
+
+  }
+
+}
+
+
+
+function getLocalDateString() {
+
+  const now =
+    new Date();
+
+  return (
+    now.getFullYear() +
+    "-" +
+    String(
+      now.getMonth() + 1
+    ).padStart(2, "0") +
+    "-" +
+    String(
+      now.getDate()
+    ).padStart(2, "0")
+  );
+
+}
+
+
+
+function formatMoney(value) {
+
+  const number =
+    Number(value) || 0;
+
+  if (number < 0) {
+
+    return (
+      "-RM" +
+      Math.abs(number).toFixed(2)
+    );
+
+  }
+
+  return (
+    "RM" +
+    number.toFixed(2)
+  );
+
+}
+
+
+
+/* HISTORY */
+
+async function loadClosingHistory() {
+
+  const date =
+    document.getElementById(
+      "historyDate"
+    ).value;
+
+
+  const container =
+    document.getElementById(
+      "historyContent"
+    );
+
+
+  if (!date) {
+
+    container.innerHTML =
+      "Please select a date.";
+
+    return;
+
+  }
+
+
+  container.innerHTML =
+    '<div class="loading">Loading...</div>';
+
+
+  try {
+
+    const response =
+      await fetch(
+
+        SUPABASE_URL +
+        "/rest/v1/daily_closing" +
+        "?select=*" +
+        "&closing_date=eq." +
+        date,
+
+        {
+          headers: {
+            apikey:
+              SUPABASE_KEY
+          }
+        }
+
+      );
+
+
+    if (!response.ok) {
+
+      throw new Error(
+        await response.text()
+      );
+
+    }
+
+
+    const records =
+      await response.json();
+
+
+    if (
+      records.length === 0
+    ) {
+
+      container.innerHTML = `
+
+        <div class="summary">
+
+          <div class="summary-main">
+            No Closing
+          </div>
+
+          <div>
+            No closing record for
+            ${date}
+          </div>
+
+        </div>
+      `;
+
+      return;
+
+    }
+
+
+    const record =
+      records[0];
+
+
+    container.innerHTML = `
+
+      <div class="summary">
+
+        <div class="summary-main">
+          ${formatMoney(
+            record.total_sales
+          )}
+        </div>
+
+        <div class="summary-row">
+          <span>Date</span>
+          <strong>
+            ${record.closing_date}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Orders</span>
+          <strong>
+            ${record.total_orders}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>💵 Cash</span>
+          <strong>
+            ${formatMoney(
+              record.cash_sales
+            )}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>📱 QR</span>
+          <strong>
+            ${formatMoney(
+              record.qr_sales
+            )}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Expenses</span>
+          <strong>
+            ${formatMoney(
+              record.total_expenses
+            )}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Net Income</span>
+          <strong>
+            ${formatMoney(
+              record.net_income
+            )}
+          </strong>
+        </div>
+
+        <hr>
+
+        <div class="summary-row">
+          <span>Expected Cash</span>
+          <strong>
+            ${formatMoney(
+              record.expected_cash
+            )}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Actual Cash</span>
+          <strong>
+            ${formatMoney(
+              record.actual_cash
+            )}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Cash Difference</span>
+          <strong>
+            ${formatMoney(
+              record.cash_difference
+            )}
+          </strong>
+        </div>
+
+      </div>
+    `;
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    container.innerHTML =
+      "❌ Cannot load closing history.";
+
+  }
+
+}
+
+
+
+/* MONTHLY */
+
+async function loadMonthlyClosing() {
+
+  const month =
+    document.getElementById(
+      "monthlyPicker"
+    ).value;
+
+
+  const container =
+    document.getElementById(
+      "monthlyContent"
+    );
+
+
+  if (!month) {
+
+    container.innerHTML =
+      "Please select a month.";
+
+    return;
+
+  }
+
+
+  container.innerHTML =
+    '<div class="loading">Loading...</div>';
+
+
+  try {
+
+    const parts =
+      month.split("-");
+
+
+    const year =
+      Number(parts[0]);
+
+    const monthNumber =
+      Number(parts[1]);
+
+
+    const start =
+      year +
+      "-" +
+      String(
+        monthNumber
+      ).padStart(2, "0") +
+      "-01";
+
+
+    let nextYear =
+      year;
+
+    let nextMonth =
+      monthNumber + 1;
+
+
+    if (nextMonth === 13) {
+
+      nextMonth = 1;
+      nextYear++;
+
+    }
+
+
+    const end =
+      nextYear +
+      "-" +
+      String(
+        nextMonth
+      ).padStart(2, "0") +
+      "-01";
+
+
+    const response =
+      await fetch(
+
+        SUPABASE_URL +
+        "/rest/v1/daily_closing" +
+        "?select=*" +
+        "&closing_date=gte." +
+        start +
+        "&closing_date=lt." +
+        end +
+        "&order=closing_date.asc",
+
+        {
+          headers: {
+            apikey:
+              SUPABASE_KEY
+          }
+        }
+
+      );
+
+
+    if (!response.ok) {
+
+      throw new Error(
+        await response.text()
+      );
+
+    }
+
+
+    const records =
+      await response.json();
+
+
+    if (
+      records.length === 0
+    ) {
+
+      container.innerHTML = `
+
+        <div class="summary">
+
+          <div class="summary-main">
+            RM0.00
+          </div>
+
+          <div>
+            No closing records
+            for this month.
+          </div>
+
+        </div>
+      `;
+
+      return;
+
+    }
+
+
+    let sales = 0;
+    let cash = 0;
+    let qr = 0;
+    let expenses = 0;
+    let net = 0;
+    let orders = 0;
+    let difference = 0;
+
+
+    records.forEach(record => {
+
+      sales +=
+        Number(
+          record.total_sales
+        );
+
+      cash +=
+        Number(
+          record.cash_sales
+        );
+
+      qr +=
+        Number(
+          record.qr_sales
+        );
+
+      expenses +=
+        Number(
+          record.total_expenses
+        );
+
+      net +=
+        Number(
+          record.net_income
+        );
+
+      orders +=
+        Number(
+          record.total_orders
+        );
+
+      difference +=
+        Number(
+          record.cash_difference
+        );
+
+    });
+
+
+    const average =
+      sales /
+      records.length;
+
+
+    let html = `
+
+      <div class="summary">
+
+        <div class="summary-main">
+          ${formatMoney(sales)}
+        </div>
+
+        <div class="summary-row">
+          <span>Working Days</span>
+          <strong>
+            ${records.length}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Total Orders</span>
+          <strong>
+            ${orders}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>💵 Cash</span>
+          <strong>
+            ${formatMoney(cash)}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>📱 QR</span>
+          <strong>
+            ${formatMoney(qr)}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Expenses</span>
+          <strong>
+            ${formatMoney(expenses)}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Net Income</span>
+          <strong>
+            ${formatMoney(net)}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Cash Difference</span>
+          <strong>
+            ${formatMoney(
+              difference
+            )}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Average Daily Sales</span>
+          <strong>
+            ${formatMoney(
+              average
+            )}
+          </strong>
+        </div>
+
+      </div>
+
+
+      <h2>Daily Closing</h2>
+    `;
+
+
+    records.forEach(record => {
+
+      html += `
+
+        <div class="month-day">
+
+          <div class="month-day-top">
+
+            <span>
+              ${record.closing_date}
+            </span>
+
+            <span>
+              ${formatMoney(
+                record.total_sales
+              )}
+            </span>
+
+          </div>
+
+          <div class="month-day-info">
+
+            Orders:
+            ${record.total_orders}
+
+            · Expenses:
+            ${formatMoney(
+              record.total_expenses
+            )}
+
+            · Net:
+            ${formatMoney(
+              record.net_income
+            )}
+
+          </div>
+
+        </div>
+      `;
+
+    });
+
+
+    container.innerHTML =
+      html;
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    container.innerHTML =
+      "❌ Cannot load monthly closing.";
+
+  }
+
+}
+  /* REPORT */
+
+async function loadReport(period = "today") {
+
+  document
+    .querySelectorAll(".report-tabs button")
+    .forEach(btn =>
+      btn.classList.remove("active")
+    );
+
+  const activeTab =
+    document.getElementById(
+      "report-tab-" + period
+    );
+
+  if (activeTab) {
+    activeTab.classList.add("active");
+  }
+
+  const container =
+    document.getElementById(
+      "reportContent"
+    );
+
+  container.innerHTML =
+    '<div class="loading">Loading report...</div>';
+
+  try {
+
+    const now = new Date();
+
+    let start;
+    let end;
+    let title;
+
+
+    /* TODAY */
+
+    if (period === "today") {
+
+      start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        0, 0, 0
+      );
+
+      end = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0, 0, 0
+      );
+
+      title = "Today's Report";
+    }
+
+
+    /* WEEK */
+
+    if (period === "week") {
+
+      const day =
+        now.getDay();
+
+      const mondayOffset =
+        day === 0
+          ? -6
+          : 1 - day;
+
+      start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() +
+        mondayOffset,
+        0, 0, 0
+      );
+
+      end = new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate() + 7,
+        0, 0, 0
+      );
+
+      title = "This Week";
+    }
+
+
+    /* MONTH */
+
+    if (period === "month") {
+
+      start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        1,
+        0, 0, 0
+      );
+
+      end = new Date(
+        now.getFullYear(),
+        now.getMonth() + 1,
+        1,
+        0, 0, 0
+      );
+
+      title = "This Month";
+    }
+
+
+    /* LOAD ORDERS */
+
+    const ordersURL =
+      SUPABASE_URL +
+      "/rest/v1/orders" +
+      "?select=*" +
+      "&created_at=gte." +
+      encodeURIComponent(
+        start.toISOString()
+      ) +
+      "&created_at=lt." +
+      encodeURIComponent(
+        end.toISOString()
+      );
+
+
+    const ordersResponse =
+      await fetch(
+        ordersURL,
+        {
+          headers: {
+            apikey:
+              SUPABASE_KEY
+          }
+        }
+      );
+
+
+    if (!ordersResponse.ok) {
+      throw new Error(
+        await ordersResponse.text()
+      );
+    }
+
+
+    const orders =
+      await ordersResponse.json();
+
+
+    /* LOAD EXPENSES */
+
+    const expensesURL =
+      SUPABASE_URL +
+      "/rest/v1/expenses" +
+      "?select=*" +
+      "&created_at=gte." +
+      encodeURIComponent(
+        start.toISOString()
+      ) +
+      "&created_at=lt." +
+      encodeURIComponent(
+        end.toISOString()
+      );
+
+
+    const expensesResponse =
+      await fetch(
+        expensesURL,
+        {
+          headers: {
+            apikey:
+              SUPABASE_KEY
+          }
+        }
+      );
+
+
+    if (!expensesResponse.ok) {
+      throw new Error(
+        await expensesResponse.text()
+      );
+    }
+
+
+    const expenses =
+      await expensesResponse.json();
+
+
+    /* CALCULATE SALES */
+
+    let sales = 0;
+    let cash = 0;
+    let qr = 0;
+
+
+    orders.forEach(order => {
+
+      const amount =
+        Number(
+          order.total_amount
+        );
+
+      sales += amount;
+
+      if (
+        order.payment_method ===
+        "Cash"
+      ) {
+        cash += amount;
+      }
+
+      if (
+        order.payment_method ===
+        "DuitNow QR"
+      ) {
+        qr += amount;
+      }
+
+    });
+
+
+    /* CALCULATE EXPENSES */
+
+    let expenseTotal = 0;
+
+
+    expenses.forEach(expense => {
+
+      expenseTotal +=
+        Number(
+          expense.amount
+        );
+
+    });
+
+
+    const net =
+      sales - expenseTotal;
+
+
+    const average =
+      orders.length > 0
+        ? sales / orders.length
+        : 0;
+
+
+    /* LOAD ORDER ITEMS */
+
+    let allItems = [];
+
+
+    if (orders.length > 0) {
+
+      const ids =
+        orders
+          .map(order => order.id)
+          .join(",");
+
+
+      const itemsURL =
+        SUPABASE_URL +
+        "/rest/v1/order_items" +
+        "?select=*" +
+        "&order_id=in.(" +
+        ids +
+        ")";
+
+
+      const itemsResponse =
+        await fetch(
+          itemsURL,
+          {
+            headers: {
+              apikey:
+                SUPABASE_KEY
+            }
+          }
+        );
+
+
+      if (!itemsResponse.ok) {
+
+        throw new Error(
+          await itemsResponse.text()
+        );
+
+      }
+
+
+      allItems =
+        await itemsResponse.json();
+
+    }
+
+
+    /* TOP SELLING ITEMS */
+
+    const itemStats = {};
+
+
+    allItems.forEach(item => {
+
+      const name =
+        item.product_name;
+
+
+      if (!itemStats[name]) {
+
+        itemStats[name] = {
+          qty: 0,
+          sales: 0
+        };
+
+      }
+
+
+      itemStats[name].qty +=
+        Number(
+          item.quantity
+        );
+
+
+      itemStats[name].sales +=
+        Number(
+          item.item_total
+        );
+
+    });
+
+
+    const topItems =
+      Object.entries(
+        itemStats
+      )
+      .sort(
+        (a, b) =>
+          b[1].qty -
+          a[1].qty
+      );
+
+
+    /* DISPLAY */
+
+    let html = `
+
+      <div class="summary">
+
+        <div class="summary-main">
+          ${title}
+        </div>
+
+      </div>
+
+
+      <div class="report-grid">
+
+        <div class="report-card">
+
+          <div class="report-label">
+            Total Sales
+          </div>
+
+          <div class="report-value">
+            ${formatMoney(sales)}
+          </div>
+
+        </div>
+
+
+        <div class="report-card">
+
+          <div class="report-label">
+            Orders
+          </div>
+
+          <div class="report-value">
+            ${orders.length}
+          </div>
+
+        </div>
+
+
+        <div class="report-card">
+
+          <div class="report-label">
+            Expenses
+          </div>
+
+          <div class="report-value">
+            ${formatMoney(
+              expenseTotal
+            )}
+          </div>
+
+        </div>
+
+
+        <div class="report-card">
+
+          <div class="report-label">
+            Net Income
+          </div>
+
+          <div class="report-value">
+            ${formatMoney(net)}
+          </div>
+
+        </div>
+
+
+        <div class="report-card">
+
+          <div class="report-label">
+            Average Order
+          </div>
+
+          <div class="report-value">
+            ${formatMoney(
+              average
+            )}
+          </div>
+
+        </div>
+
+
+        <div class="report-card">
+
+          <div class="report-label">
+            Items Sold
+          </div>
+
+          <div class="report-value">
+
+            ${
+              allItems.reduce(
+                (sum, item) =>
+                  sum +
+                  Number(
+                    item.quantity
+                  ),
+                0
+              )
+            }
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <div class="summary">
+
+        <h3>Payment Methods</h3>
+
+        <div class="summary-row">
+
+          <span>
+            💵 Cash
+          </span>
+
+          <strong>
+            ${formatMoney(cash)}
+          </strong>
+
+        </div>
+
+
+        <div class="summary-row">
+
+          <span>
+            📱 DuitNow QR
+          </span>
+
+          <strong>
+            ${formatMoney(qr)}
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <div class="summary">
+
+        <h3>🏆 Top Selling Items</h3>
+    `;
+
+
+    if (
+      topItems.length === 0
+    ) {
+
+      html += `
+        <div class="empty">
+          No items sold.
+        </div>
+      `;
+
+    } else {
+
+      topItems.forEach(
+        ([name, data], index) => {
+
+          html += `
+
+            <div class="top-item">
+
+              <div>
+
+                <strong>
+                  ${index + 1}.
+                  ${name}
+                </strong>
+
+                <br>
+
+                <span>
+                  ${data.qty}
+                  sold
+                </span>
+
+              </div>
+
+
+              <strong>
+                ${formatMoney(
+                  data.sales
+                )}
+              </strong>
+
+            </div>
+          `;
+
+        }
+      );
+
+    }
+
+
+    html += `
+      </div>
+    `;
+
+
+    container.innerHTML =
+      html;
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    container.innerHTML =
+      "❌ Cannot load report.";
+
+  }
+
+}
+  async function loadProducts() {
+
+  const container =
+    document.getElementById("productList");
+
+  container.innerHTML =
+    '<div class="loading">Loading products...</div>';
+
+  try {
+
+    const response =
+      await fetch(
+        SUPABASE_URL +
+        "/rest/v1/products" +
+        "?select=*" +
+        "&is_active=eq.true" +
+        "&order=sort_order.asc,id.asc",
+        {
+          headers: {
+            apikey: SUPABASE_KEY
+          }
+        }
+      );
+
+    if (!response.ok) {
+      throw new Error(
+        await response.text()
+      );
+    }
+
+    loadedProducts =
+      await response.json();
+
+    renderProducts(loadedProducts);
+
+  } catch (error) {
+
+    console.error(error);
+
+    container.innerHTML =
+      "❌ Cannot load products.";
+
+  }
+}
+  
+  loadProducts();
+
+  function renderProducts(products) {
+
+  const container =
+    document.getElementById("productList");
+
+  if (products.length === 0) {
+
+    container.innerHTML =
+      '<div class="empty">No products in this category.</div>';
+
+    return;
+  }
+
+  let html = "";
+
+  products.forEach(product => {
+
+    html += `
+      <div
+        class="product"
+        onclick="addItem(
+          '${product.name.replace(/'/g, "\\'")}',
+          ${Number(product.price)}
+        )">
+
+        ${product.name}<br>
+
+        <strong>
+          RM${Number(product.price).toFixed(2)}
+        </strong>
+
+      </div>
+    `;
+
+  });
+
+  container.innerHTML = html;
+}
+
+
+function filterProducts(category, button) {
+
+  document
+    .querySelectorAll(".category-tabs button")
+    .forEach(btn =>
+      btn.classList.remove("active")
+    );
+
+  button.classList.add("active");
+
+  if (category === "All") {
+
+    renderProducts(loadedProducts);
+
+  } else {
+
+    const filtered =
+      loadedProducts.filter(
+        product =>
+          product.category === category
+      );
+
+    renderProducts(filtered);
+
+  }
+}
+
+  function openAddons(itemId) {
+
+  const item =
+    cart.find(item => item.id === itemId);
+
+  if (!item) return;
+
+
+  const addons =
+    loadedProducts.filter(
+      product =>
+        product.category === "Add-On"
+    );
+
+
+  if (addons.length === 0) {
+
+    alert("No Add-On available.");
+
+    return;
+  }
+
+
+  let addonList = "Choose Add-On:\n\n";
+
+
+  addons.forEach((addon, index) => {
+
+    addonList +=
+      (index + 1) +
+      ". " +
+      addon.name +
+      " RM" +
+      Number(addon.price).toFixed(2) +
+      "\n";
+
+  });
+
+
+  addonList +=
+    "\nEnter number:";
+
+
+  const choice =
+    prompt(addonList);
+
+
+  if (!choice) return;
+
+
+  const selectedIndex =
+    Number(choice) - 1;
+
+
+  if (
+    selectedIndex < 0 ||
+    selectedIndex >= addons.length
+  ) {
+
+    alert("Invalid selection.");
+
+    return;
+  }
+
+
+  const selectedAddon =
+    addons[selectedIndex];
+
+
+  item.addons.push({
+    id: selectedAddon.id,
+    name: selectedAddon.name,
+    price: Number(selectedAddon.price)
+  });
+
+
+  renderCart();
+
+  }
+  function removeAddon(itemId, addonIndex) {
+
+  const item =
+    cart.find(item => item.id === itemId);
+
+  if (!item) return;
+
+
+  item.addons.splice(
+    addonIndex,
+    1
+  );
+
+
+  renderCart();
+
+  }
+  let currentUser = null;
+
+function updateLoginPinDots() {
+  const pin = document.getElementById("loginPin").value;
+
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.getElementById("pinDot" + i);
+
+    if (!dot) continue;
+
+    if (i <= pin.length) {
+      dot.classList.add("filled");
+    } else {
+      dot.classList.remove("filled");
+    }
+  }
+}
+
+function enterLoginPin(number) {
+  const input = document.getElementById("loginPin");
+
+  if (input.value.length >= 4) return;
+
+  input.value += number;
+  updateLoginPinDots();
+}
+
+function deleteLoginPin() {
+  const input = document.getElementById("loginPin");
+
+  input.value = input.value.slice(0, -1);
+  updateLoginPinDots();
+}
+
+
+async function loginUser() {
+  const staffId =
+    document.getElementById("loginStaffId")
+      .value
+      .trim();
+
+  const pin =
+    document.getElementById("loginPin")
+      .value
+      .trim();
+
+  const status =
+    document.getElementById("loginStatus");
+
+  const button =
+    document.getElementById("loginBtn");
+
+
+  if (!staffId) {
+    status.innerText = "Please enter Staff ID.";
+    return;
+  }
+
+  if (!/^\d{4}$/.test(pin)) {
+    status.innerText = "PIN must be 4 digits.";
+    return;
+  }
+
+
+  button.disabled = true;
+  button.innerText = "Signing in...";
+  status.innerText = "";
+
+
+  try {
+
+    const response =
+      await fetch(
+        SUPABASE_URL +
+        "/rest/v1/rpc/login_staff",
+        {
+          method: "POST",
+
+          headers: {
+            apikey: SUPABASE_KEY,
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            p_staff_id: staffId,
+            p_pin: pin
+          })
+        }
+      );
+
+
+    if (!response.ok) {
+      throw new Error(
+        await response.text()
+      );
+    }
+
+
+    const data =
+      await response.json();
+
+
+    if (!data || data.length === 0) {
+
+      status.innerText =
+        "❌ Invalid Staff ID or PIN.";
+
+      return;
+    }
+
+
+    currentUser = {
+      id: data[0].user_id,
+      staffId: data[0].staff_id,
+      name: data[0].staff_name,
+      role: data[0].user_role
+    };
+
+
+    sessionStorage.setItem(
+      "jtpos_user",
+      JSON.stringify(currentUser)
+    );
+
+
+    applyUserAccess();
+
+  } catch (error) {
+
+    console.error(error);
+
+    status.innerText =
+      "❌ Login failed.";
+
+  } finally {
+
+    button.disabled = false;
+    button.innerText = "Login";
+
+  }
+
+  }
+  async function createStaff() {
+
+  if (!currentUser || currentUser.role !== "owner") {
+    alert("Owner only.");
+    return;
+  }
+
+  const name =
+    document.getElementById("newStaffName").value.trim();
+
+  const staffId =
+    document.getElementById("newStaffId").value.trim();
+
+  const staffPin =
+    document.getElementById("newStaffPin").value.trim();
+
+  const status =
+    document.getElementById("staffStatus");
+
+  const button =
+    document.getElementById("createStaffBtn");
+
+
+  if (!name || !staffId || !staffPin) {
+    status.innerText = "Please fill in all fields.";
+    return;
+  }
+
+  if (!/^\d{4}$/.test(staffPin)) {
+    status.innerText = "PIN must be exactly 4 digits.";
+    return;
+  }
+
+
+  // Owner 再验证一次自己的 PIN
+  const ownerPin =
+    prompt("Enter your Owner 4 Digit PIN");
+
+  if (ownerPin === null) {
+    return;
+  }
+
+  if (!/^\d{4}$/.test(ownerPin)) {
+    status.innerText = "Owner PIN must be 4 digits.";
+    return;
+  }
+
+
+  button.disabled = true;
+  button.innerText = "Creating...";
+  status.innerText = "";
+
+
+  try {
+
+    const response =
+      await fetch(
+        SUPABASE_URL +
+        "/rest/v1/rpc/owner_create_staff",
+        {
+          method: "POST",
+
+          headers: {
+            apikey: SUPABASE_KEY,
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            p_owner_id: currentUser.id,
+            p_owner_pin: ownerPin,
+            p_staff_id: staffId,
+            p_staff_name: name,
+            p_staff_pin: staffPin
+          })
+        }
+      );
+
+
+    if (!response.ok) {
+      throw new Error(
+        await response.text()
+      );
+    }
+
+
+    document.getElementById(
+      "newStaffName"
+    ).value = "";
+
+    document.getElementById(
+      "newStaffId"
+    ).value = "";
+
+    document.getElementById(
+      "newStaffPin"
+    ).value = "";
+
+
+    status.innerText =
+      "✅ Staff created successfully.";
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    if (
+      error.message.includes(
+        "Owner verification failed"
+      )
+    ) {
+      status.innerText =
+        "❌ Wrong Owner PIN.";
+    } else if (
+      error.message.includes(
+        "Staff ID already exists"
+      )
+    ) {
+      status.innerText =
+        "❌ Staff ID already exists.";
+    } else {
+      status.innerText =
+        "❌ Cannot create staff.";
+    }
+
+  } finally {
+
+    button.disabled = false;
+    button.innerText = "Create Staff";
+
+  }
+
+      }
+  function applyUserAccess() {
+
+  if (!currentUser) return;
+
+
+  document.getElementById(
+    "loginPage"
+  ).style.display = "none";
+
+
+  document.getElementById(
+    "posApp"
+  ).style.display = "block";
+
+
+  const isOwner =
+    currentUser.role === "owner";
+
+
+  const expensesTab =
+    document.getElementById(
+      "tab-expenses"
+    );
+
+  const closingTab =
+    document.getElementById(
+      "tab-closing"
+    );
+
+  const reportTab =
+    document.getElementById(
+      "tab-report"
+    );
+
+  const staffTab =
+  document.getElementById("tab-staff");
+
+
+  if (expensesTab) {
+    expensesTab.style.display =
+      isOwner ? "" : "none";
+  }
+
+
+  if (closingTab) {
+    closingTab.style.display =
+      isOwner ? "" : "none";
+  }
+
+
+  if (reportTab) {
+    reportTab.style.display =
+      isOwner ? "" : "none";
+  }
+
+  if (staffTab) {
+  staffTab.style.display =
+    isOwner ? "" : "none";
+  }
+
+  showPage("order");
+
+  }
+  function logoutUser() {
+
+  currentUser = null;
+
+  sessionStorage.removeItem(
+    "jtpos_user"
+  );
+
+
+  document.getElementById(
+    "posApp"
+  ).style.display = "none";
+
+
+  document.getElementById(
+    "loginPage"
+  ).style.display = "flex";
+
+
+  document.getElementById(
+    "loginPin"
+  ).value = "";
+
+  }
+  const savedUser =
+  sessionStorage.getItem(
+    "jtpos_user"
+  );
+
+if (savedUser) {
+
+  try {
+
+    currentUser =
+      JSON.parse(savedUser);
+
+    applyUserAccess();
+
+  } catch (error) {
+
+    sessionStorage.removeItem(
+      "jtpos_user"
+    );
+
+  }
+
+}
+  async function createStaff() {
+
+  if (!currentUser || currentUser.role !== "owner") {
+    alert("Owner only.");
+    return;
+  }
+
+  const name =
+    document.getElementById("newStaffName").value.trim();
+
+  const staffId =
+    document.getElementById("newStaffId").value.trim();
+
+  const staffPin =
+    document.getElementById("newStaffPin").value.trim();
+
+  const status =
+    document.getElementById("staffStatus");
+
+  const button =
+    document.getElementById("createStaffBtn");
+
+
+  if (!name || !staffId || !staffPin) {
+    status.innerText = "Please fill in all fields.";
+    return;
+  }
+
+  if (!/^\d{4}$/.test(staffPin)) {
+    status.innerText = "PIN must be exactly 4 digits.";
+    return;
+  }
+
+
+  const ownerPin =
+    prompt("Enter your Owner 4 Digit PIN");
+
+  if (ownerPin === null) {
+    return;
+  }
+
+  if (!/^\d{4}$/.test(ownerPin)) {
+    status.innerText = "Owner PIN must be 4 digits.";
+    return;
+  }
+
+
+  button.disabled = true;
+  button.innerText = "Creating...";
+  status.innerText = "";
+
+
+  try {
+
+    const response =
+      await fetch(
+        SUPABASE_URL +
+        "/rest/v1/rpc/owner_create_staff",
+        {
+          method: "POST",
+
+          headers: {
+            apikey: SUPABASE_KEY,
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            p_owner_id: currentUser.id,
+            p_owner_pin: ownerPin,
+            p_staff_id: staffId,
+            p_staff_name: name,
+            p_staff_pin: staffPin
+          })
+        }
+      );
+
+
+    if (!response.ok) {
+      throw new Error(
+        await response.text()
+      );
+    }
+
+
+    document.getElementById(
+      "newStaffName"
+    ).value = "";
+
+    document.getElementById(
+      "newStaffId"
+    ).value = "";
+
+    document.getElementById(
+      "newStaffPin"
+    ).value = "";
+
+
+    status.innerText =
+      "✅ Staff created successfully.";
+
+    loadStaff(ownerPin);
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    if (
+      error.message.includes(
+        "Owner verification failed"
+      )
+    ) {
+      status.innerText =
+        "❌ Wrong Owner PIN.";
+    } else if (
+      error.message.includes(
+        "Staff ID already exists"
+      )
+    ) {
+      status.innerText =
+        "❌ Staff ID already exists.";
+    } else {
+  status.innerText =
+    "❌ " + error.message;
+}
+  } finally {
+
+    button.disabled = false;
+    button.innerText = "Create Staff";
+
+   }
+  }
+  async function loadStaff(ownerPin = null) {
+  const staffList = document.getElementById("staffList");
+
+  if (!currentUser || currentUser.role !== "owner") {
+    staffList.innerHTML = "";
+    return;
+  }
+
+  if (!ownerPin) {
+  ownerPin = prompt("Enter Owner PIN to load staff accounts:");
+}
+
+if (!ownerPin) {
+  staffList.innerHTML =
+    '<div class="empty">Owner verification required.</div>';
+  return;
+  }
+
+  if (!ownerPin) {
+    staffList.innerHTML =
+      '<div class="empty">Owner verification required.</div>';
+    return;
+  }
+
+  staffList.innerHTML =
+    '<div class="loading">Loading...</div>';
+
+  try {
+
+    const response = await fetch(
+      SUPABASE_URL + "/rest/v1/rpc/owner_list_staff",
+      {
+        method: "POST",
+
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          p_owner_id: currentUser.id,
+          p_owner_pin: ownerPin
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const staff = await response.json();
+
+    if (!staff || staff.length === 0) {
+      staffList.innerHTML =
+        '<div class="empty">No staff accounts yet.</div>';
+      return;
+    }
+
+    staffList.innerHTML = staff.map(user => `
+      <div style="
+        background:white;
+        padding:18px;
+        margin-bottom:10px;
+        border-radius:12px;
+        border:1px solid #ddd;
+      ">
+
+        <strong style="font-size:18px;">
+          ${user.name}
+        </strong>
+
+        <div style="margin-top:8px;color:#666;">
+          Staff ID: ${user.staff_id}
+        </div>
+
+        <div style="margin-top:5px;">
+  Status:
+  <strong>
+    ${user.is_active ? "✅ Active" : "⛔ Disabled"}
+  </strong>
+</div>
+
+<button
+  onclick="toggleStaff(${user.id}, ${!user.is_active})"
+  style="
+    margin-top:12px;
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+    cursor:pointer;
+  "
+>
+  ${user.is_active ? "Disable Staff" : "Enable Staff"}
+</button>
+<button
+  onclick="resetStaffPin(${user.id}, '${user.name.replace(/'/g, "\\'")}')"
+  style="
+    margin-top:8px;
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+    cursor:pointer;
+  "
+>
+  🔑 Reset PIN
+</button>
+
+<button
+  onclick="deleteStaff(${user.id}, '${user.name.replace(/'/g, "\\'")}')"
+  style="
+    margin-top:8px;
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+    cursor:pointer;
+  "
+>
+  🗑️ Delete Staff
+</button>
+
+      </div>
+    `).join("");
+
+  } catch (error) {
+
+    console.error(error);
+
+    staffList.innerHTML =
+      '<div class="status">❌ ' +
+      error.message +
+      '</div>';
+
+  }
+}
+  async function toggleStaff(staffUserId, newActive) {
+  if (!currentUser || currentUser.role !== "owner") {
+    alert("Owner only.");
+    return;
+  }
+
+  const ownerPin = prompt("Enter Owner PIN:");
+
+  if (ownerPin === null) return;
+
+  if (!/^\d{4}$/.test(ownerPin)) {
+    alert("Owner PIN must be 4 digits.");
+    return;
+  }
+
+  const action = newActive ? "enable" : "disable";
+
+  if (!confirm(`Are you sure you want to ${action} this staff account?`)) {
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL + "/rest/v1/rpc/owner_toggle_staff",
+      {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          p_owner_id: currentUser.id,
+          p_owner_pin: ownerPin,
+          p_staff_user_id: staffUserId,
+          p_active: newActive
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(errorText);
+    }
+
+    alert(
+      newActive
+        ? "✅ Staff account enabled."
+        : "✅ Staff account disabled."
+    );
+
+    loadStaff(ownerPin);
+
+  } catch (error) {
+    console.error(error);
+    alert("❌ " + error.message);
+  }
+  }
+  async function resetStaffPin(staffUserId, staffName) {
+
+  if (!currentUser || currentUser.role !== "owner") {
+    alert("Owner only.");
+    return;
+  }
+
+  const ownerPin =
+    prompt("Enter Owner PIN:");
+
+  if (ownerPin === null) return;
+
+  if (!/^\d{4}$/.test(ownerPin)) {
+    alert("Owner PIN must be 4 digits.");
+    return;
+  }
+
+
+  const newPin =
+    prompt(
+      "Enter NEW 4 Digit PIN for " +
+      staffName + ":"
+    );
+
+  if (newPin === null) return;
+
+  if (!/^\d{4}$/.test(newPin)) {
+    alert("New PIN must be exactly 4 digits.");
+    return;
+  }
+
+
+  const confirmPin =
+    prompt("Confirm NEW PIN:");
+
+  if (confirmPin === null) return;
+
+  if (newPin !== confirmPin) {
+    alert("PIN does not match.");
+    return;
+  }
+
+
+  if (
+    !confirm(
+      "Reset PIN for " +
+      staffName +
+      "?"
+    )
+  ) {
+    return;
+  }
+
+
+  try {
+
+    const response =
+      await fetch(
+        SUPABASE_URL +
+        "/rest/v1/rpc/owner_reset_staff_pin",
+        {
+          method: "POST",
+
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization:
+              "Bearer " + SUPABASE_KEY,
+            "Content-Type":
+              "application/json"
+          },
+
+          body: JSON.stringify({
+            p_owner_pin: ownerPin,
+            p_staff_user_id: staffUserId,
+            p_new_pin: newPin
+          })
+        }
+      );
+
+
+    if (!response.ok) {
+
+      const errorText =
+        await response.text();
+
+      throw new Error(errorText);
+
+    }
+
+
+    alert(
+      "✅ PIN reset successfully for " +
+      staffName
+    );
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    if (
+      error.message.includes(
+        "Owner verification failed"
+      )
+    ) {
+
+      alert("❌ Wrong Owner PIN.");
+
+    } else {
+
+      alert(
+        "❌ Reset PIN failed:\n" +
+        error.message
+      );
+
+    }
+
+  }
+
+  }
+  async function deleteStaff(staffUserId, staffName) {
+
+  if (!currentUser || currentUser.role !== "owner") {
+    alert("Owner only.");
+    return;
+  }
+
+  const firstConfirm = confirm(
+    "Delete staff account \"" +
+    staffName +
+    "\"?\n\nThis action cannot be undone."
+  );
+
+  if (!firstConfirm) return;
+
+
+  const ownerPin = prompt(
+    "Enter Owner PIN to confirm deletion:"
+  );
+
+  if (ownerPin === null) return;
+
+  if (!/^\d{4}$/.test(ownerPin)) {
+    alert("Owner PIN must be 4 digits.");
+    return;
+  }
+
+
+  const finalConfirm = confirm(
+    "⚠️ FINAL CONFIRMATION\n\n" +
+    "Permanently delete " +
+    staffName +
+    "?"
+  );
+
+  if (!finalConfirm) return;
+
+
+  try {
+
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/rpc/owner_delete_staff",
+      {
+        method: "POST",
+
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          p_owner_pin: ownerPin,
+          p_staff_user_id: staffUserId
+        })
+      }
+    );
+
+
+    if (!response.ok) {
+
+      const errorText = await response.text();
+
+      throw new Error(errorText);
+    }
+
+
+    alert(
+      "✅ " +
+      staffName +
+      " deleted successfully."
+    );
+
+    // Refresh Staff Accounts
+    loadStaff(ownerPin);
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    if (
+      error.message.includes(
+        "Owner verification failed"
+      )
+    ) {
+
+      alert("❌ Wrong Owner PIN.");
+
+    } else {
+
+      alert(
+        "❌ Delete Staff failed:\n" +
+        error.message
+      );
+
+    }
+
+  }
+
+}
+  
+</script>
+  
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/service-worker.js")
+      .catch(error =>
+        console.error("Service Worker error:", error)
+      );
+  });
+}
+</script>
+
+</div>
+  
+</body>
+</html>
+    
